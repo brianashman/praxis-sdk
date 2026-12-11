@@ -1,26 +1,33 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using Praxis.Core.Integrity.Baseline;
+using Microsoft.Extensions.DependencyInjection;
 using Praxis.Core.Integrity.Baseline.Models;
 using Praxis.Core.Integrity.Identifiers;
-using PraxisIntegrity = global::Praxis.Integrity;
+using Praxis.Integrity;
+using CoreBaselineEntry = Praxis.Core.Integrity.Baseline.BaselineEntry;
+using IntegrityHashAlgorithm = Praxis.Integrity.HashAlgorithm;
 
 namespace Praxis.Tests.IntegritySdk;
 
 public class IntegritySdkTests
 {
 	[Fact]
-	public void StaticApi_CreatesLoadsScansAndMonitorsBaseline()
+	public void AddPraxis_ResolvesServiceThatCreatesLoadsScansAndMonitorsBaseline()
 	{
+		var services = new ServiceCollection();
+		services.AddPraxis();
+		using var provider = services.BuildServiceProvider();
+		var integrity = provider.GetRequiredService<IIntegrityService>();
+
 		var filePath = Path.GetTempFileName();
 		var baselinePath = filePath + ".json";
 		try
 		{
 			File.WriteAllText(filePath, "baseline contents");
 
-			var entries = PraxisIntegrity.CreateBaseline(
+			var entries = integrity.CreateBaseline(
 				filePath,
-				PraxisIntegrity.HashAlgorithm.SHA256,
+				IntegrityHashAlgorithm.SHA256,
 				recursive: false,
 				CancellationToken.None).ToArray();
 
@@ -30,7 +37,7 @@ public class IntegritySdkTests
 			Assert.Equal("sha256", entry.Algorithm);
 			Assert.Equal(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(filePath))), entry.Hash);
 
-			var coreEntries = entries.Select(item => new BaselineEntry
+			var coreEntries = entries.Select(item => new CoreBaselineEntry
 			{
 				FileName = item.FileName,
 				Path = item.Path,
@@ -44,28 +51,28 @@ public class IntegritySdkTests
 				coreEntries);
 			File.WriteAllText(baselinePath, JsonSerializer.Serialize(document));
 
-			var baseline = PraxisIntegrity.LoadBaseline(baselinePath, PraxisIntegrity.BaselineFormat.Json);
+			var baseline = integrity.LoadBaseline(baselinePath, BaselineFormat.Json);
 			Assert.Equal(baselinePath, baseline.SourcePath);
-			Assert.Equal(PraxisIntegrity.BaselineFormat.Json, baseline.Metadata.Format);
+			Assert.Equal(BaselineFormat.Json, baseline.Metadata.Format);
 			Assert.Single(baseline.Entries);
 
 			File.AppendAllText(filePath, " changed");
-			var alerts = PraxisIntegrity.ScanBaseline(
+			var alerts = integrity.ScanBaseline(
 				baseline,
-				PraxisIntegrity.MonitoringMode.Polling,
+				MonitoringMode.Polling,
 				CancellationToken.None).ToArray();
-			Assert.Contains(alerts, alert => alert.Type == PraxisIntegrity.IntegrityAlertType.HashChanged);
+			Assert.Contains(alerts, alert => alert.Type == IntegrityAlertType.HashChanged);
 
-			var statuses = new List<PraxisIntegrity.IntegrityMonitoringStatusType>();
-			var monitoredAlerts = PraxisIntegrity.MonitorBaseline(
+			var statuses = new List<IntegrityMonitoringStatusType>();
+			var monitoredAlerts = integrity.MonitorBaseline(
 				baseline,
-				PraxisIntegrity.MonitoringMode.Polling,
+				MonitoringMode.Polling,
 				intervalSeconds: 0,
 				statusChanged: status => statuses.Add(status.Type),
 				CancellationToken.None).Take(1).ToArray();
-			Assert.Contains(monitoredAlerts, alert => alert.Type == PraxisIntegrity.IntegrityAlertType.HashChanged);
-			Assert.Contains(PraxisIntegrity.IntegrityMonitoringStatusType.Started, statuses);
-			Assert.Contains(PraxisIntegrity.IntegrityMonitoringStatusType.Stopped, statuses);
+			Assert.Contains(monitoredAlerts, alert => alert.Type == IntegrityAlertType.HashChanged);
+			Assert.Contains(IntegrityMonitoringStatusType.Started, statuses);
+			Assert.Contains(IntegrityMonitoringStatusType.Stopped, statuses);
 		}
 		finally
 		{

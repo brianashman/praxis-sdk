@@ -1,13 +1,10 @@
-namespace Praxis;
+namespace Praxis.Integrity;
 
-public static partial class Integrity
+/// <summary>Identifies how baseline monitoring observes file changes.</summary>
+public enum MonitoringMode
 {
-	/// <summary>Identifies how baseline monitoring observes file changes.</summary>
-	public enum MonitoringMode
-	{
-		/// <summary>Monitors file system change events.</summary>
-		EventDriven,
-		/// <summary>Checks for changes at polling intervals.</summary>
-		Polling
-	}
+	/// <summary>Monitors file system change events.</summary>
+	EventDriven,
+	/// <summary>Checks for changes at polling intervals.</summary>
+	Polling
 }

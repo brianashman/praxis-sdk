@@ -15,17 +15,24 @@ Praxis.SDK provides common interfaces, models, utilities, and services consumed 
 
 ## Public API
 
-The consumer-facing integrity API is the static `Praxis.Integrity` type:
+The consumer-facing Integrity API is instance-based and can be registered with Microsoft.Extensions.DependencyInjection:
 
 ```csharp
-var entries = Praxis.Integrity.CreateBaseline(
-    path, Praxis.Integrity.HashAlgorithm.SHA256, recursive: true, cancellationToken);
-var baseline = Praxis.Integrity.LoadBaseline(path, Praxis.Integrity.BaselineFormat.Json);
-var alerts = Praxis.Integrity.ScanBaseline(
-    baseline, Praxis.Integrity.MonitoringMode.Polling, cancellationToken);
+using Microsoft.Extensions.DependencyInjection;
+using Praxis.Integrity;
+
+var services = new ServiceCollection();
+services.AddPraxis();
+using var provider = services.BuildServiceProvider();
+var integrity = provider.GetRequiredService<IIntegrityService>();
+
+var entries = integrity.CreateBaseline(
+    path, HashAlgorithm.SHA256, recursive: true, cancellationToken);
+var baseline = integrity.LoadBaseline(path, BaselineFormat.Json);
+var alerts = integrity.ScanBaseline(baseline, MonitoringMode.Polling, cancellationToken);
 ```
 
-The API supports baseline entry creation, local or Azure baseline loading, one-time scans, and continuous monitoring. Baseline creation returns entries; it does not create or save a serialized baseline document. Additional domain types such as `Praxis.Intelligence` or `Praxis.Graph` should be added when corresponding implementations exist.
+`AddPraxis()` registers the built-in Integrity implementation and logging; applications remain responsible for their host and service-provider lifetime. The API supports baseline entry creation, local or Azure baseline loading, one-time scans, and continuous monitoring. Baseline creation returns entries; it does not create or save a serialized baseline document. Additional domains such as `Praxis.Intelligence` or `Praxis.Graph` should be added when corresponding implementations exist.
 
 ## Structure
 
