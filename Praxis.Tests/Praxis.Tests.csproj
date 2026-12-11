@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Praxis.Api\Praxis.Api.csproj" />
     <ProjectReference Include="..\Praxis.Core\Praxis.Core.csproj" />
     <ProjectReference Include="..\Praxis.Infrastructure\Praxis.Infrastructure.csproj" />
   </ItemGroup>
