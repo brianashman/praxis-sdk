@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="Praxis.Api/Praxis.Api.csproj" />
   <Project Path="Praxis.Core/Praxis.Core.csproj" />
+  <Project Path="Praxis.Infrastructure/Praxis.Infrastructure.csproj" />
+  <Project Path="Praxis.Tests/Praxis.Tests.csproj" />
 </Solution>

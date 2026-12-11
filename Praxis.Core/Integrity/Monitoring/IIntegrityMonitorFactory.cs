@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Praxis.Core.Integrity.Monitoring
+﻿namespace Praxis.Core.Integrity.Monitoring
 {
 	public interface IIntegrityMonitorFactory
 	{

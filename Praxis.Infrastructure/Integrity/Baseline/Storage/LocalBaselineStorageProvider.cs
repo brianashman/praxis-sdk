@@ -1,0 +1,37 @@
+﻿using Microsoft.Extensions.Logging;
+using Praxis.Core.Integrity.Baseline.Storage;
+using Praxis.Core.Integrity.Identifiers;
+
+namespace Praxis.Infrastructure.Integrity.Baseline.Storage
+{
+	public class LocalBaselineStorageProvider : IBaselineStorageProvider
+	{
+		private readonly ILogger<LocalBaselineStorageProvider> _logger;
+		public LocalBaselineStorageProvider(ILogger<LocalBaselineStorageProvider> logger)
+		{
+			_logger = logger;
+		}
+
+		public string Identifier => StorageProvider.Local;
+
+		public Stream Load(string path, StorageProviderOptions? options = null)
+		{
+			if (!File.Exists(path))
+			{
+				_logger.LogError("Baseline file not found at path: {Path}", path);
+				throw new FileNotFoundException($"Baseline file not found at path: {path}");
+			}
+			_logger.LogInformation("Loading baseline from path: {Path}", path);
+			return new FileStream(path, FileMode.Open, FileAccess.Read);
+		}
+
+		public void Save(string path, Stream data, StorageProviderOptions? options = null)
+		{
+			if (data.CanSeek) data.Position = 0;
+			_logger.LogInformation("Saving baseline to local storage at path: {Path}", path);
+			using var fileStream = new FileStream(path, FileMode.Create);
+			data.CopyTo(fileStream);
+		}
+
+	}
+}

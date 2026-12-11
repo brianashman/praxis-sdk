@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Praxis.Core.Integrity.Baseline.Serialize
+﻿namespace Praxis.Core.Integrity.Baseline.Serialize
 {
 	public interface IBaselineSerializerFactory
 	{
