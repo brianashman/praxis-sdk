@@ -12,10 +12,10 @@ namespace Praxis.Tests.IntegritySdk;
 public class IntegritySdkTests
 {
 	[Fact]
-	public void AddPraxis_ResolvesServiceThatCreatesLoadsScansAndMonitorsBaseline()
+	public void AddPraxisIntegrity_ResolvesServiceThatCreatesLoadsScansAndMonitorsBaseline()
 	{
 		var services = new ServiceCollection();
-		services.AddPraxis();
+		services.AddPraxisIntegrity();
 		using var provider = services.BuildServiceProvider();
 		var integrity = provider.GetRequiredService<IIntegrityService>();
 
