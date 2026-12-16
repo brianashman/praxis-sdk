@@ -15,6 +15,12 @@ public interface IIntegrityService
 		bool recursive,
 		CancellationToken cancellationToken);
 
+	/// <summary>Creates and saves a baseline file to the requested output path.</summary>
+	/// <param name="options">The baseline input, output, algorithm, and format settings.</param>
+	/// <param name="cancellationToken">A token used to cancel baseline creation.</param>
+	/// <returns>The result of creating the baseline file.</returns>
+	BaselineCreationResult CreateBaselineFile(BaselineCreationOptions options, CancellationToken cancellationToken);
+
 	/// <summary>Loads a baseline from a local file in the specified format.</summary>
 	/// <param name="path">The path of the baseline file.</param>
 	/// <param name="format">The format of the baseline file.</param>

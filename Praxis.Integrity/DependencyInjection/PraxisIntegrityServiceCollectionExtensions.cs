@@ -14,6 +14,7 @@ using Praxis.Infrastructure.Integrity.Hashing;
 using Praxis.Infrastructure.Integrity.Monitoring;
 using Praxis.Infrastructure.Integrity.Monitoring.Baseline;
 using Praxis.Integrity;
+using Praxis.Integrity.Application.Baseline;
 using InfrastructureStorage = Praxis.Infrastructure.Integrity.Baseline.Storage;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -38,6 +39,10 @@ public static class PraxisIntegrityServiceCollectionExtensions
 		services.TryAddEnumerable(ServiceDescriptor.Transient<IHashProvider, SHA512HashProvider>());
 		services.TryAddTransient<IHashProviderFactory, HashProviderFactory>();
 
+		services.TryAddEnumerable(ServiceDescriptor.Transient<IBaselineSerializer, JsonBaselineSerializer>());
+		services.TryAddEnumerable(ServiceDescriptor.Transient<IBaselineSerializer, XmlBaselineSerializer>());
+		services.TryAddTransient<IBaselineSerializerFactory, BaselineSerializerFactory>();
+
 		services.TryAddEnumerable(ServiceDescriptor.Transient<IBaselineDeserializer, JsonBaselineDeserializer>());
 		services.TryAddEnumerable(ServiceDescriptor.Transient<IBaselineDeserializer, XmlBaselineDeserializer>());
 		services.TryAddTransient<IBaselineDeserializerFactory, BaselineDeserializerFactory>();
@@ -48,13 +53,14 @@ public static class PraxisIntegrityServiceCollectionExtensions
 
 		services.TryAddTransient<BaselineCreator>();
 		services.TryAddTransient<BaselineLoader>();
+		services.TryAddTransient<CreateBaselineUseCase>();
 
 		services.TryAddEnumerable(ServiceDescriptor.Transient<IIntegrityMonitor, EventBaselineFileMonitor>());
 		services.TryAddEnumerable(ServiceDescriptor.Transient<IIntegrityMonitor, PollingBaselineFileMonitor>());
 		services.TryAddTransient<IIntegrityMonitorFactory, IntegrityMonitorFactory>();
 
 		services.TryAddTransient<IIntegrityService>(provider => new Praxis.Integrity.IntegrityService(
-			provider.GetRequiredService<BaselineCreator>(),
+			provider.GetRequiredService<CreateBaselineUseCase>(),
 			provider.GetRequiredService<BaselineLoader>(),
 			provider.GetRequiredService<IServiceScopeFactory>()));
 

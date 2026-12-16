@@ -4,24 +4,24 @@ using Praxis.Core.Integrity.Baseline.Storage;
 using Praxis.Core.Integrity.Identifiers;
 using Praxis.Core.Integrity.Monitoring;
 using Praxis.Core.Integrity.Monitoring.Models;
-using Praxis.Infrastructure.Integrity.Baseline.Creation;
 using Praxis.Infrastructure.Integrity.Baseline.Loading;
+using Praxis.Integrity.Application.Baseline;
 using CoreBaselineContext = Praxis.Core.Integrity.Baseline.Models.BaselineContext;
 
 namespace Praxis.Integrity;
 
 internal sealed class IntegrityService : IIntegrityService
 {
-	private readonly BaselineCreator _baselineCreator;
+	private readonly CreateBaselineUseCase _createBaselineUseCase;
 	private readonly BaselineLoader _baselineLoader;
 	private readonly IServiceScopeFactory _scopeFactory;
 
 	public IntegrityService(
-		BaselineCreator baselineCreator,
+		CreateBaselineUseCase createBaselineUseCase,
 		BaselineLoader baselineLoader,
 		IServiceScopeFactory scopeFactory)
 	{
-		_baselineCreator = baselineCreator;
+		_createBaselineUseCase = createBaselineUseCase;
 		_baselineLoader = baselineLoader;
 		_scopeFactory = scopeFactory;
 	}
@@ -33,11 +33,15 @@ internal sealed class IntegrityService : IIntegrityService
 		bool recursive,
 		CancellationToken cancellationToken)
 	{
-		foreach (var entry in _baselineCreator.CreateBaseline(path, GetAlgorithmIdentifier(algorithm), recursive, cancellationToken))
+		foreach (var entry in _createBaselineUseCase.CreateEntries(path, algorithm, recursive, cancellationToken))
 		{
 			yield return new BaselineEntry(entry);
 		}
 	}
+
+	/// <inheritdoc />
+	public BaselineCreationResult CreateBaselineFile(BaselineCreationOptions options, CancellationToken cancellationToken) =>
+		_createBaselineUseCase.Execute(options, cancellationToken);
 
 	/// <inheritdoc />
 	public Baseline LoadBaseline(string path, BaselineFormat format) =>

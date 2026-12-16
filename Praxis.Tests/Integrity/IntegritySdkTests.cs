@@ -12,6 +12,38 @@ namespace Praxis.Tests.IntegritySdk;
 public class IntegritySdkTests
 {
 	[Fact]
+	public void CreateBaselineFile_SavesBaselineToRequestedPath()
+	{
+		var services = new ServiceCollection();
+		services.AddPraxisIntegrity();
+		using var provider = services.BuildServiceProvider();
+		var integrity = provider.GetRequiredService<IIntegrityService>();
+
+		var inputPath = Path.GetTempFileName();
+		var outputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+		var expectedOutputPath = outputPath + ".json";
+		try
+		{
+			File.WriteAllText(inputPath, "baseline contents");
+
+			var result = integrity.CreateBaselineFile(
+				new BaselineCreationOptions(inputPath, outputPath, IntegrityHashAlgorithm.SHA256, BaselineFormat.Json),
+				CancellationToken.None);
+
+			Assert.True(result.IsSuccess);
+			Assert.Equal(expectedOutputPath, result.OutputPath);
+			Assert.True(File.Exists(expectedOutputPath));
+			Assert.True(result.BaselineFileSize > 0);
+			Assert.Single(integrity.LoadBaseline(expectedOutputPath, BaselineFormat.Json).Entries);
+		}
+		finally
+		{
+			File.Delete(inputPath);
+			File.Delete(expectedOutputPath);
+		}
+	}
+
+	[Fact]
 	public void AddPraxisIntegrity_ResolvesServiceThatCreatesLoadsScansAndMonitorsBaseline()
 	{
 		var services = new ServiceCollection();
