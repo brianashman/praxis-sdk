@@ -21,11 +21,18 @@ public interface IIntegrityService
 	/// <returns>The result of creating the baseline file.</returns>
 	BaselineCreationResult CreateBaselineFile(BaselineCreationOptions options, CancellationToken cancellationToken);
 
-	/// <summary>Loads a baseline from a local file in the specified format.</summary>
+	/// <summary>Loads a baseline from local file storage.</summary>
 	/// <param name="path">The path of the baseline file.</param>
 	/// <param name="format">The format of the baseline file.</param>
 	/// <returns>The loaded baseline.</returns>
 	Baseline LoadBaseline(string path, BaselineFormat format);
+
+	/// <summary>Loads a baseline from the selected storage provider.</summary>
+	/// <param name="path">The path or storage key of the baseline.</param>
+	/// <param name="format">The format of the baseline file.</param>
+	/// <param name="storage">The provider and its settings.</param>
+	/// <returns>The loaded baseline.</returns>
+	Baseline LoadBaseline(string path, BaselineFormat format, BaselineStorageOptions storage);
 
 	/// <summary>Loads a baseline from Azure Blob Storage in the specified format.</summary>
 	/// <param name="blobName">The name of the baseline blob.</param>

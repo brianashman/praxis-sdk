@@ -6,9 +6,11 @@ namespace Praxis.Integrity;
 /// <param name="Algorithm">The hash algorithm to use.</param>
 /// <param name="Format">The baseline file format.</param>
 /// <param name="Recursive">Whether to include files in subdirectories.</param>
+/// <param name="Storage">The provider used to save the baseline; defaults to local storage.</param>
 public sealed record BaselineCreationOptions(
 	string InputPath,
 	string OutputPath,
 	HashAlgorithm Algorithm,
 	BaselineFormat Format,
-	bool Recursive = false);
+	bool Recursive = false,
+	BaselineStorageOptions? Storage = null);

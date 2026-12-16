@@ -40,14 +40,26 @@ internal sealed class IntegrityService : IIntegrityService
 	}
 
 	/// <inheritdoc />
-	public BaselineCreationResult CreateBaselineFile(BaselineCreationOptions options, CancellationToken cancellationToken) =>
-		_createBaselineUseCase.Execute(options, cancellationToken);
+	public BaselineCreationResult CreateBaselineFile(BaselineCreationOptions options, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+		var storage = options.Storage ?? new BaselineStorageOptions();
+		return _createBaselineUseCase.Execute(options, GetStorageProviderOptions(storage), cancellationToken);
+	}
 
 	/// <inheritdoc />
 	public Baseline LoadBaseline(string path, BaselineFormat format) =>
-		ToBaseline(
-			_baselineLoader.LoadBaseline(path, StorageProvider.Local, GetFormatIdentifier(format)),
+		LoadBaseline(path, format, new BaselineStorageOptions());
+
+	/// <inheritdoc />
+	public Baseline LoadBaseline(string path, BaselineFormat format, BaselineStorageOptions storage)
+	{
+		ArgumentNullException.ThrowIfNull(storage);
+		var providerOptions = GetStorageProviderOptions(storage);
+		return ToBaseline(
+			_baselineLoader.LoadBaseline(path, storage.Provider, GetFormatIdentifier(format), providerOptions),
 			format);
+	}
 
 	/// <inheritdoc />
 	public Baseline LoadAzureBaseline(
@@ -55,13 +67,10 @@ internal sealed class IntegrityService : IIntegrityService
 		string storageAccountName,
 		string containerName,
 		BaselineFormat format) =>
-		ToBaseline(
-			_baselineLoader.LoadBaseline(
-				blobName,
-				StorageProvider.Azure,
-				GetFormatIdentifier(format),
-				new AzureBlobProviderOptions(storageAccountName, containerName)),
-			format);
+		LoadBaseline(
+			blobName,
+			format,
+			new BaselineStorageOptions(StorageProvider.Azure, storageAccountName, containerName));
 
 	/// <inheritdoc />
 	public IEnumerable<IntegrityAlert> ScanBaseline(
@@ -113,6 +122,25 @@ internal sealed class IntegrityService : IIntegrityService
 	}
 
 	private static Baseline ToBaseline(CoreBaselineContext context, BaselineFormat format) => new(context, format);
+
+	private static StorageProviderOptions? GetStorageProviderOptions(BaselineStorageOptions storage)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(storage.Provider);
+
+		if (string.Equals(storage.Provider, StorageProvider.Azure, StringComparison.OrdinalIgnoreCase))
+		{
+			ArgumentException.ThrowIfNullOrWhiteSpace(storage.AzureStorageAccountName);
+			ArgumentException.ThrowIfNullOrWhiteSpace(storage.AzureContainerName);
+			return new AzureBlobProviderOptions(storage.AzureStorageAccountName, storage.AzureContainerName);
+		}
+
+		if (storage.AzureStorageAccountName is not null || storage.AzureContainerName is not null)
+		{
+			throw new ArgumentException("Azure settings can only be used with the Azure storage provider.", nameof(storage));
+		}
+
+		return null;
+	}
 
 	private static string GetAlgorithmIdentifier(HashAlgorithm algorithm) => algorithm switch
 	{

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Praxis.Core.Integrity.Baseline.Models;
+using Praxis.Core.Integrity.Baseline.Storage;
 using Praxis.Core.Integrity.Identifiers;
 using Praxis.Integrity;
 using CoreBaselineEntry = Praxis.Core.Integrity.Baseline.BaselineEntry;
@@ -40,6 +41,43 @@ public class IntegritySdkTests
 		{
 			File.Delete(inputPath);
 			File.Delete(expectedOutputPath);
+		}
+	}
+
+	[Fact]
+	public void CreateBaselineFile_UsesConfiguredStorageProviderForCreateAndLoad()
+	{
+		var storageProvider = new MemoryBaselineStorageProvider();
+		var services = new ServiceCollection();
+		services.AddPraxisIntegrity();
+		services.AddSingleton<IBaselineStorageProvider>(storageProvider);
+		using var provider = services.BuildServiceProvider();
+		var integrity = provider.GetRequiredService<IIntegrityService>();
+		var inputPath = Path.GetTempFileName();
+		try
+		{
+			File.WriteAllText(inputPath, "baseline contents");
+
+			var result = integrity.CreateBaselineFile(
+				new BaselineCreationOptions(
+					inputPath,
+					"baseline",
+					IntegrityHashAlgorithm.SHA256,
+					BaselineFormat.Json,
+					Storage: new BaselineStorageOptions("memory")),
+				CancellationToken.None);
+
+			Assert.True(result.IsSuccess);
+			Assert.Equal("baseline.json", result.OutputPath);
+			Assert.Equal("baseline.json", storageProvider.SavedPath);
+			Assert.Single(integrity.LoadBaseline(
+				result.OutputPath,
+				BaselineFormat.Json,
+				new BaselineStorageOptions("memory")).Entries);
+		}
+		finally
+		{
+			File.Delete(inputPath);
 		}
 	}
 
@@ -111,5 +149,24 @@ public class IntegritySdkTests
 			File.Delete(filePath);
 			File.Delete(baselinePath);
 		}
+	}
+
+	private sealed class MemoryBaselineStorageProvider : IBaselineStorageProvider
+	{
+		private byte[]? _data;
+
+		public string Identifier => "memory";
+		public string? SavedPath { get; private set; }
+
+		public void Save(string path, Stream data, StorageProviderOptions? options = null)
+		{
+			SavedPath = path;
+			using var buffer = new MemoryStream();
+			data.CopyTo(buffer);
+			_data = buffer.ToArray();
+		}
+
+		public Stream Load(string path, StorageProviderOptions? options = null) =>
+			_data is null ? throw new FileNotFoundException() : new MemoryStream(_data);
 	}
 }

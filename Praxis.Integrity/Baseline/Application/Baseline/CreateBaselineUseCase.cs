@@ -24,7 +24,10 @@ internal sealed class CreateBaselineUseCase(
 		CancellationToken cancellationToken) =>
 		baselineCreator.CreateBaseline(path, GetAlgorithmIdentifier(algorithm), recursive, cancellationToken);
 
-	public BaselineCreationResult Execute(BaselineCreationOptions options, CancellationToken cancellationToken)
+	public BaselineCreationResult Execute(
+		BaselineCreationOptions options,
+		StorageProviderOptions? providerOptions,
+		CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentException.ThrowIfNullOrWhiteSpace(options.InputPath);
@@ -32,13 +35,20 @@ internal sealed class CreateBaselineUseCase(
 
 		var timer = Stopwatch.StartNew();
 		var format = GetFormatIdentifier(options.Format);
+		var storage = options.Storage ?? new BaselineStorageOptions();
+		ArgumentException.ThrowIfNullOrWhiteSpace(storage.Provider);
+
 		var outputPath = options.OutputPath;
 		if (string.IsNullOrEmpty(Path.GetExtension(outputPath)))
 		{
 			outputPath = Path.ChangeExtension(outputPath, format);
 		}
 
-		outputPath = Path.GetFullPath(outputPath);
+		if (string.Equals(storage.Provider, StorageProvider.Local, StringComparison.OrdinalIgnoreCase))
+		{
+			outputPath = Path.GetFullPath(outputPath);
+		}
+
 		var entries = CreateEntries(options.InputPath, options.Algorithm, options.Recursive, cancellationToken).ToArray();
 		if (entries.Length == 0)
 		{
@@ -62,10 +72,10 @@ internal sealed class CreateBaselineUseCase(
 
 		try
 		{
-			logger.LogInformation("Saving baseline to {OutputPath}.", outputPath);
+			logger.LogInformation("Saving baseline to {OutputPath} using {StorageProvider} storage.", outputPath, storage.Provider);
 			using var stream = serializerFactory.Create(format).Serialize(document);
 			var fileSize = stream.Length;
-			storageProviderFactory.Create(StorageProvider.Local).Save(outputPath, stream);
+			storageProviderFactory.Create(storage.Provider).Save(outputPath, stream, providerOptions);
 			timer.Stop();
 			return new BaselineCreationResult(true, "Baseline created successfully.", entries.Length, outputPath, timer.Elapsed, fileSize);
 		}
