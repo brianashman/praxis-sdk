@@ -7,13 +7,13 @@ public sealed class IntegrityMonitoringStatus
 {
 	internal IntegrityMonitoringStatus(CoreMonitoringStatus status)
 	{
-		Type = (IntegrityMonitoringStatusType)status.Status;
+		Type = status.Status.ToString();
 		Message = status.Message;
 		Timestamp = status.TimeStamp;
 	}
 
 	/// <summary>Gets the monitoring status.</summary>
-	public IntegrityMonitoringStatusType Type { get; }
+	public string Type { get; }
 
 	/// <summary>Gets a description of the status.</summary>
 	public string Message { get; }

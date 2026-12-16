@@ -1,10 +1,10 @@
 namespace Praxis.Integrity;
 
-/// <summary>Identifies a baseline document format supported for loading.</summary>
-public enum BaselineFormat
+/// <summary>Contains baseline document format identifiers accepted by the Integrity API.</summary>
+public static class BaselineFormat
 {
 	/// <summary>JSON baseline format.</summary>
-	Json,
+	public const string Json = "json";
 	/// <summary>XML baseline format.</summary>
-	Xml
+	public const string Xml = "xml";
 }

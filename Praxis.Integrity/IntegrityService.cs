@@ -1,10 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Praxis.Core.Integrity.Baseline.Models;
-using Praxis.Core.Integrity.Identifiers;
-using Praxis.Core.Integrity.Monitoring;
-using Praxis.Core.Integrity.Monitoring.Models;
 using Praxis.Integrity.Application.Baseline;
 using Praxis.Integrity.Application.Loading;
+using Praxis.Integrity.Application.Monitoring;
 using CoreBaselineContext = Praxis.Core.Integrity.Baseline.Models.BaselineContext;
 
 namespace Praxis.Integrity;
@@ -13,22 +10,21 @@ internal sealed class IntegrityService : IIntegrityService
 {
 	private readonly CreateBaselineUseCase _createBaselineUseCase;
 	private readonly LoadBaselineUseCase _loadBaselineUseCase;
-	private readonly IServiceScopeFactory _scopeFactory;
-
+	private readonly MonitorBaselineUseCase _monitorBaselineUseCase;
 	public IntegrityService(
 		CreateBaselineUseCase createBaselineUseCase,
 		LoadBaselineUseCase loadBaselineUseCase,
-		IServiceScopeFactory scopeFactory)
+		MonitorBaselineUseCase monitorBaselineUseCase)
 	{
 		_createBaselineUseCase = createBaselineUseCase;
 		_loadBaselineUseCase = loadBaselineUseCase;
-		_scopeFactory = scopeFactory;
+		_monitorBaselineUseCase = monitorBaselineUseCase;
 	}
 
 	/// <inheritdoc />
 	public IEnumerable<BaselineEntry> CreateBaseline(
 		string path,
-		HashAlgorithm algorithm,
+		string algorithm,
 		bool recursive,
 		CancellationToken cancellationToken)
 	{
@@ -47,27 +43,30 @@ internal sealed class IntegrityService : IIntegrityService
 	}
 
 	/// <inheritdoc />
-	public Baseline LoadBaseline(string path, BaselineFormat format) =>
+	public Baseline LoadBaseline(string path, string format) =>
 		LoadBaseline(path, format, new BaselineStorageOptions());
 
 	/// <inheritdoc />
-	public Baseline LoadBaseline(string path, BaselineFormat format, BaselineStorageOptions storage)
+	public Baseline LoadBaseline(string path, string format, BaselineStorageOptions storage)
 	{
 		ArgumentNullException.ThrowIfNull(storage);
 		return ToBaseline(
-			_loadBaselineUseCase.Execute(path, storage.Provider, GetFormatIdentifier(format), storage.ProviderOptions),
+			_loadBaselineUseCase.Execute(path, storage.Provider, format, storage.ProviderOptions),
 			format);
 	}
 
 	/// <inheritdoc />
 	public IEnumerable<IntegrityAlert> ScanBaseline(
-		Baseline baseline,
-		MonitoringMode mode,
-		CancellationToken cancellationToken)
+		string baselinePath,
+		string engine,
+		BaselineStorageOptions? storage = null,
+		CancellationToken cancellationToken = default)
 	{
-		using var scope = _scopeFactory.CreateScope();
-		var monitor = scope.ServiceProvider.GetRequiredService<IIntegrityMonitorFactory>().Create(GetMonitorIdentifier(mode));
-		foreach (var alert in monitor.Scan(baseline.Context, cancellationToken))
+		foreach (var alert in _monitorBaselineUseCase.CheckBaseline(
+			baselinePath,
+			engine,
+			storage ?? new BaselineStorageOptions(),
+			cancellationToken))
 		{
 			yield return new IntegrityAlert(alert);
 		}
@@ -75,62 +74,24 @@ internal sealed class IntegrityService : IIntegrityService
 
 	/// <inheritdoc />
 	public IEnumerable<IntegrityAlert> MonitorBaseline(
-		Baseline baseline,
-		MonitoringMode mode,
-		int? intervalSeconds,
-		Action<IntegrityMonitoringStatus>? statusChanged,
-		CancellationToken cancellationToken)
+		string baselinePath,
+		string engine,
+		int? intervalSeconds = null,
+		Action<IntegrityMonitoringStatus>? eventListener = null,
+		BaselineStorageOptions? storage = null,
+		CancellationToken cancellationToken = default)
 	{
-		using var scope = _scopeFactory.CreateScope();
-		var monitor = scope.ServiceProvider.GetRequiredService<IIntegrityMonitorFactory>().Create(GetMonitorIdentifier(mode));
-		EventHandler<MonitoringStatus>? statusHandler = statusChanged is null
-			? null
-			: (_, status) => statusChanged(new IntegrityMonitoringStatus(status));
-
-		if (statusHandler is not null)
+		foreach (var alert in _monitorBaselineUseCase.MonitorBaseline(
+			baselinePath,
+			engine,
+			intervalSeconds,
+			eventListener is null ? null : status => eventListener(new IntegrityMonitoringStatus(status)),
+			storage ?? new BaselineStorageOptions(),
+			cancellationToken))
 		{
-			monitor.StatusChanged += statusHandler;
-		}
-
-		try
-		{
-			foreach (var alert in monitor.Monitor(baseline.Context, intervalSeconds, cancellationToken))
-			{
-				yield return new IntegrityAlert(alert);
-			}
-		}
-		finally
-		{
-			if (statusHandler is not null)
-			{
-				monitor.StatusChanged -= statusHandler;
-			}
+			yield return new IntegrityAlert(alert);
 		}
 	}
 
-	private static Baseline ToBaseline(CoreBaselineContext context, BaselineFormat format) => new(context, format);
-
-	private static string GetAlgorithmIdentifier(HashAlgorithm algorithm) => algorithm switch
-	{
-		HashAlgorithm.MD5 => AlgorithmType.MD5,
-		HashAlgorithm.SHA1 => AlgorithmType.SHA1,
-		HashAlgorithm.SHA256 => AlgorithmType.SHA256,
-		HashAlgorithm.SHA384 => AlgorithmType.SHA384,
-		HashAlgorithm.SHA512 => AlgorithmType.SHA512,
-		_ => throw new ArgumentOutOfRangeException(nameof(algorithm), algorithm, null)
-	};
-
-	private static string GetFormatIdentifier(BaselineFormat format) => format switch
-	{
-		BaselineFormat.Json => OutputFormat.Json,
-		BaselineFormat.Xml => OutputFormat.XML,
-		_ => throw new ArgumentOutOfRangeException(nameof(format), format, null)
-	};
-
-	private static string GetMonitorIdentifier(MonitoringMode mode) => mode switch
-	{
-		MonitoringMode.EventDriven => MonitoringEngineProvider.Event,
-		MonitoringMode.Polling => MonitoringEngineProvider.Polling,
-		_ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null)
-	};
+	private static Baseline ToBaseline(CoreBaselineContext context, string format) => new(context, format);
 }

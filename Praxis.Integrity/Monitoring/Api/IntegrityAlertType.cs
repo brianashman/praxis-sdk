@@ -1,12 +1,12 @@
 namespace Praxis.Integrity;
 
-/// <summary>Identifies a change detected while checking a baseline.</summary>
-public enum IntegrityAlertType
+/// <summary>Contains identifiers for changes detected while checking a baseline.</summary>
+public static class IntegrityAlertType
 {
 	/// <summary>The file no longer exists.</summary>
-	Deleted,
+	public const string Deleted = "Deleted";
 	/// <summary>The file hash differs from the baseline.</summary>
-	HashChanged,
+	public const string HashChanged = "HashChanged";
 	/// <summary>The file size differs from the baseline.</summary>
-	FileSizeChanged
+	public const string FileSizeChanged = "FileSizeChanged";
 }

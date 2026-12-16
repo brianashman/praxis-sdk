@@ -7,7 +7,7 @@ public sealed class Baseline
 {
 	internal CoreBaselineContext Context { get; }
 
-	internal Baseline(CoreBaselineContext context, BaselineFormat format)
+	internal Baseline(CoreBaselineContext context, string format)
 	{
 		Context = context;
 		SourcePath = context.Path;

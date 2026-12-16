@@ -4,7 +4,6 @@ using Praxis.Core.Integrity.Baseline;
 using Praxis.Core.Integrity.Baseline.Models;
 using Praxis.Core.Integrity.Baseline.Serialize;
 using Praxis.Core.Integrity.Baseline.Storage;
-using Praxis.Core.Integrity.Hashing;
 using Praxis.Core.Integrity.Identifiers;
 using Praxis.Infrastructure.Integrity.Baseline.Creation;
 using CoreBaselineEntry = Praxis.Core.Integrity.Baseline.BaselineEntry;
@@ -19,10 +18,10 @@ internal sealed class CreateBaselineUseCase(
 {
 	public IEnumerable<CoreBaselineEntry> CreateEntries(
 		string path,
-		HashAlgorithm algorithm,
+		string algorithm,
 		bool recursive,
 		CancellationToken cancellationToken) =>
-		baselineCreator.CreateBaseline(path, GetAlgorithmIdentifier(algorithm), recursive, cancellationToken);
+		baselineCreator.CreateBaseline(path, algorithm, recursive, cancellationToken);
 
 	public BaselineCreationResult Execute(
 		BaselineCreationOptions options,
@@ -34,7 +33,7 @@ internal sealed class CreateBaselineUseCase(
 		ArgumentException.ThrowIfNullOrWhiteSpace(options.OutputPath);
 
 		var timer = Stopwatch.StartNew();
-		var format = GetFormatIdentifier(options.Format);
+		var format = options.Format;
 		var storage = options.Storage ?? new BaselineStorageOptions();
 		ArgumentException.ThrowIfNullOrWhiteSpace(storage.Provider);
 
@@ -87,20 +86,4 @@ internal sealed class CreateBaselineUseCase(
 		}
 	}
 
-	private static string GetAlgorithmIdentifier(HashAlgorithm algorithm) => algorithm switch
-	{
-		HashAlgorithm.MD5 => AlgorithmType.MD5,
-		HashAlgorithm.SHA1 => AlgorithmType.SHA1,
-		HashAlgorithm.SHA256 => AlgorithmType.SHA256,
-		HashAlgorithm.SHA384 => AlgorithmType.SHA384,
-		HashAlgorithm.SHA512 => AlgorithmType.SHA512,
-		_ => throw new ArgumentOutOfRangeException(nameof(algorithm), algorithm, null)
-	};
-
-	private static string GetFormatIdentifier(BaselineFormat format) => format switch
-	{
-		BaselineFormat.Json => OutputFormat.Json,
-		BaselineFormat.Xml => OutputFormat.XML,
-		_ => throw new ArgumentOutOfRangeException(nameof(format), format, null)
-	};
 }

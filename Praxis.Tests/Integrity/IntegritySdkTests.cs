@@ -77,6 +77,11 @@ public class IntegritySdkTests
 				BaselineFormat.Json,
 				new BaselineStorageOptions("memory", storageOptions)).Entries);
 			Assert.Same(storageOptions, storageProvider.LoadedOptions);
+			Assert.Empty(integrity.ScanBaseline(
+				result.OutputPath,
+				MonitoringEngine.Polling,
+				new BaselineStorageOptions("memory", storageOptions)));
+			Assert.Same(storageOptions, storageProvider.LoadedOptions);
 		}
 		finally
 		{
@@ -131,18 +136,18 @@ public class IntegritySdkTests
 
 			File.AppendAllText(filePath, " changed");
 			var alerts = integrity.ScanBaseline(
-				baseline,
-				MonitoringMode.Polling,
-				CancellationToken.None).ToArray();
+				baselinePath,
+				MonitoringEngine.Polling,
+				cancellationToken: CancellationToken.None).ToArray();
 			Assert.Contains(alerts, alert => alert.Type == IntegrityAlertType.HashChanged);
 
-			var statuses = new List<IntegrityMonitoringStatusType>();
+			var statuses = new List<string>();
 			var monitoredAlerts = integrity.MonitorBaseline(
-				baseline,
-				MonitoringMode.Polling,
+				baselinePath,
+				MonitoringEngine.Polling,
 				intervalSeconds: 0,
-				statusChanged: status => statuses.Add(status.Type),
-				CancellationToken.None).Take(1).ToArray();
+				eventListener: status => statuses.Add(status.Type),
+				cancellationToken: CancellationToken.None).Take(1).ToArray();
 			Assert.Contains(monitoredAlerts, alert => alert.Type == IntegrityAlertType.HashChanged);
 			Assert.Contains(IntegrityMonitoringStatusType.Started, statuses);
 			Assert.Contains(IntegrityMonitoringStatusType.Stopped, statuses);

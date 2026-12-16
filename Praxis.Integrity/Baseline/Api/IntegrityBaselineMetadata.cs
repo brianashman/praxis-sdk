@@ -5,7 +5,7 @@ namespace Praxis.Integrity;
 /// <summary>Describes the source and scope of a baseline.</summary>
 public sealed class IntegrityBaselineMetadata
 {
-	internal IntegrityBaselineMetadata(CoreBaselineMetadata metadata, BaselineFormat format)
+	internal IntegrityBaselineMetadata(CoreBaselineMetadata metadata, string format)
 	{
 		Format = format;
 		RootPath = metadata.RootPath;
@@ -14,7 +14,7 @@ public sealed class IntegrityBaselineMetadata
 	}
 
 	/// <summary>Gets the baseline document format.</summary>
-	public BaselineFormat Format { get; }
+	public string Format { get; }
 
 	/// <summary>Gets the root file or directory path.</summary>
 	public string RootPath { get; }

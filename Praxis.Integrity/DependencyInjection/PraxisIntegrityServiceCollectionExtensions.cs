@@ -16,6 +16,7 @@ using Praxis.Infrastructure.Integrity.Monitoring.Baseline;
 using Praxis.Integrity;
 using Praxis.Integrity.Application.Baseline;
 using Praxis.Integrity.Application.Loading;
+using Praxis.Integrity.Application.Monitoring;
 using InfrastructureStorage = Praxis.Infrastructure.Integrity.Baseline.Storage;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -56,6 +57,7 @@ public static class PraxisIntegrityServiceCollectionExtensions
 		services.TryAddTransient<BaselineLoader>();
 		services.TryAddTransient<CreateBaselineUseCase>();
 		services.TryAddTransient<LoadBaselineUseCase>();
+		services.TryAddTransient<MonitorBaselineUseCase>();
 
 		services.TryAddEnumerable(ServiceDescriptor.Transient<IIntegrityMonitor, EventBaselineFileMonitor>());
 		services.TryAddEnumerable(ServiceDescriptor.Transient<IIntegrityMonitor, PollingBaselineFileMonitor>());
@@ -64,7 +66,7 @@ public static class PraxisIntegrityServiceCollectionExtensions
 		services.TryAddTransient<IIntegrityService>(provider => new Praxis.Integrity.IntegrityService(
 			provider.GetRequiredService<CreateBaselineUseCase>(),
 			provider.GetRequiredService<LoadBaselineUseCase>(),
-			provider.GetRequiredService<IServiceScopeFactory>()));
+			provider.GetRequiredService<MonitorBaselineUseCase>()));
 
 		return services;
 	}

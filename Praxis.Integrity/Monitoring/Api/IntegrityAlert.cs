@@ -8,7 +8,7 @@ public sealed class IntegrityAlert
 	internal IntegrityAlert(CoreMonitoringAlert alert)
 	{
 		Path = alert.Path;
-		Type = (IntegrityAlertType)alert.AlertType;
+		Type = alert.AlertType.ToString();
 		Message = alert.AlertMessage;
 		Timestamp = alert.Timestamp;
 		LastModified = alert.LastModified;
@@ -20,7 +20,7 @@ public sealed class IntegrityAlert
 	public string Path { get; }
 
 	/// <summary>Gets the type of change detected.</summary>
-	public IntegrityAlertType Type { get; }
+	public string Type { get; }
 
 	/// <summary>Gets a description of the change.</summary>
 	public string Message { get; }
