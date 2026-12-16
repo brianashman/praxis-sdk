@@ -54,6 +54,7 @@ public class IntegritySdkTests
 		using var provider = services.BuildServiceProvider();
 		var integrity = provider.GetRequiredService<IIntegrityService>();
 		var inputPath = Path.GetTempFileName();
+		var storageOptions = new MemoryBaselineStorageOptions();
 		try
 		{
 			File.WriteAllText(inputPath, "baseline contents");
@@ -64,16 +65,18 @@ public class IntegritySdkTests
 					"baseline",
 					IntegrityHashAlgorithm.SHA256,
 					BaselineFormat.Json,
-					Storage: new BaselineStorageOptions("memory")),
+					Storage: new BaselineStorageOptions("memory", storageOptions)),
 				CancellationToken.None);
 
 			Assert.True(result.IsSuccess);
 			Assert.Equal("baseline.json", result.OutputPath);
 			Assert.Equal("baseline.json", storageProvider.SavedPath);
+			Assert.Same(storageOptions, storageProvider.SavedOptions);
 			Assert.Single(integrity.LoadBaseline(
 				result.OutputPath,
 				BaselineFormat.Json,
-				new BaselineStorageOptions("memory")).Entries);
+				new BaselineStorageOptions("memory", storageOptions)).Entries);
+			Assert.Same(storageOptions, storageProvider.LoadedOptions);
 		}
 		finally
 		{
@@ -151,22 +154,30 @@ public class IntegritySdkTests
 		}
 	}
 
+	private sealed record MemoryBaselineStorageOptions : StorageProviderOptions;
+
 	private sealed class MemoryBaselineStorageProvider : IBaselineStorageProvider
 	{
 		private byte[]? _data;
 
 		public string Identifier => "memory";
 		public string? SavedPath { get; private set; }
+		public StorageProviderOptions? SavedOptions { get; private set; }
+		public StorageProviderOptions? LoadedOptions { get; private set; }
 
 		public void Save(string path, Stream data, StorageProviderOptions? options = null)
 		{
 			SavedPath = path;
+			SavedOptions = options;
 			using var buffer = new MemoryStream();
 			data.CopyTo(buffer);
 			_data = buffer.ToArray();
 		}
 
-		public Stream Load(string path, StorageProviderOptions? options = null) =>
-			_data is null ? throw new FileNotFoundException() : new MemoryStream(_data);
+		public Stream Load(string path, StorageProviderOptions? options = null)
+		{
+			LoadedOptions = options;
+			return _data is null ? throw new FileNotFoundException() : new MemoryStream(_data);
+		}
 	}
 }

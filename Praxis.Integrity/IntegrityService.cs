@@ -1,11 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Praxis.Core.Integrity.Baseline.Models;
-using Praxis.Core.Integrity.Baseline.Storage;
 using Praxis.Core.Integrity.Identifiers;
 using Praxis.Core.Integrity.Monitoring;
 using Praxis.Core.Integrity.Monitoring.Models;
-using Praxis.Infrastructure.Integrity.Baseline.Loading;
 using Praxis.Integrity.Application.Baseline;
+using Praxis.Integrity.Application.Loading;
 using CoreBaselineContext = Praxis.Core.Integrity.Baseline.Models.BaselineContext;
 
 namespace Praxis.Integrity;
@@ -13,16 +12,16 @@ namespace Praxis.Integrity;
 internal sealed class IntegrityService : IIntegrityService
 {
 	private readonly CreateBaselineUseCase _createBaselineUseCase;
-	private readonly BaselineLoader _baselineLoader;
+	private readonly LoadBaselineUseCase _loadBaselineUseCase;
 	private readonly IServiceScopeFactory _scopeFactory;
 
 	public IntegrityService(
 		CreateBaselineUseCase createBaselineUseCase,
-		BaselineLoader baselineLoader,
+		LoadBaselineUseCase loadBaselineUseCase,
 		IServiceScopeFactory scopeFactory)
 	{
 		_createBaselineUseCase = createBaselineUseCase;
-		_baselineLoader = baselineLoader;
+		_loadBaselineUseCase = loadBaselineUseCase;
 		_scopeFactory = scopeFactory;
 	}
 
@@ -44,7 +43,7 @@ internal sealed class IntegrityService : IIntegrityService
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		var storage = options.Storage ?? new BaselineStorageOptions();
-		return _createBaselineUseCase.Execute(options, GetStorageProviderOptions(storage), cancellationToken);
+		return _createBaselineUseCase.Execute(options, storage.ProviderOptions, cancellationToken);
 	}
 
 	/// <inheritdoc />
@@ -55,22 +54,10 @@ internal sealed class IntegrityService : IIntegrityService
 	public Baseline LoadBaseline(string path, BaselineFormat format, BaselineStorageOptions storage)
 	{
 		ArgumentNullException.ThrowIfNull(storage);
-		var providerOptions = GetStorageProviderOptions(storage);
 		return ToBaseline(
-			_baselineLoader.LoadBaseline(path, storage.Provider, GetFormatIdentifier(format), providerOptions),
+			_loadBaselineUseCase.Execute(path, storage.Provider, GetFormatIdentifier(format), storage.ProviderOptions),
 			format);
 	}
-
-	/// <inheritdoc />
-	public Baseline LoadAzureBaseline(
-		string blobName,
-		string storageAccountName,
-		string containerName,
-		BaselineFormat format) =>
-		LoadBaseline(
-			blobName,
-			format,
-			new BaselineStorageOptions(StorageProvider.Azure, storageAccountName, containerName));
 
 	/// <inheritdoc />
 	public IEnumerable<IntegrityAlert> ScanBaseline(
@@ -122,25 +109,6 @@ internal sealed class IntegrityService : IIntegrityService
 	}
 
 	private static Baseline ToBaseline(CoreBaselineContext context, BaselineFormat format) => new(context, format);
-
-	private static StorageProviderOptions? GetStorageProviderOptions(BaselineStorageOptions storage)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(storage.Provider);
-
-		if (string.Equals(storage.Provider, StorageProvider.Azure, StringComparison.OrdinalIgnoreCase))
-		{
-			ArgumentException.ThrowIfNullOrWhiteSpace(storage.AzureStorageAccountName);
-			ArgumentException.ThrowIfNullOrWhiteSpace(storage.AzureContainerName);
-			return new AzureBlobProviderOptions(storage.AzureStorageAccountName, storage.AzureContainerName);
-		}
-
-		if (storage.AzureStorageAccountName is not null || storage.AzureContainerName is not null)
-		{
-			throw new ArgumentException("Azure settings can only be used with the Azure storage provider.", nameof(storage));
-		}
-
-		return null;
-	}
 
 	private static string GetAlgorithmIdentifier(HashAlgorithm algorithm) => algorithm switch
 	{

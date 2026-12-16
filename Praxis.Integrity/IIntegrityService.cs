@@ -34,18 +34,6 @@ public interface IIntegrityService
 	/// <returns>The loaded baseline.</returns>
 	Baseline LoadBaseline(string path, BaselineFormat format, BaselineStorageOptions storage);
 
-	/// <summary>Loads a baseline from Azure Blob Storage in the specified format.</summary>
-	/// <param name="blobName">The name of the baseline blob.</param>
-	/// <param name="storageAccountName">The Azure Storage account name.</param>
-	/// <param name="containerName">The blob container name.</param>
-	/// <param name="format">The format of the baseline file.</param>
-	/// <returns>The loaded baseline.</returns>
-	Baseline LoadAzureBaseline(
-		string blobName,
-		string storageAccountName,
-		string containerName,
-		BaselineFormat format);
-
 	/// <summary>Checks a loaded baseline once and returns the detected alerts.</summary>
 	/// <param name="baseline">The baseline to check.</param>
 	/// <param name="mode">The monitoring mode to use for the check.</param>
