@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Vyko.Api/Vyko.Api.csproj" />
+  <Project Path="Vyko.Integrity/Vyko.Integrity.csproj" Id="b79f4377-4427-4cff-a3f8-e9ae27091212" />
+  <Project Path="Vyko.Tests/Vyko.Tests.csproj" />
+</Solution>

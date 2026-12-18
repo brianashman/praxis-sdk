@@ -1,17 +1,17 @@
-# Praxis.SDK
+# Vyko.SDK
 
-Praxis SDK modules and their public client APIs.
+Vyko SDK modules and their public client APIs.
 
 ## Purpose
 
-Praxis.SDK provides modular services consumed by Praxis projects. Each module contains its public API, domain contracts, and implementation, while `Praxis.Api` optionally aggregates the available modules.
+Vyko.SDK provides modular services consumed by Vyko projects. Each module contains its public API, domain contracts, and implementation, while `Vyko.Api` optionally aggregates the available modules.
 
 ## Consumers
 
-- Praxis.FIM
-- Praxis.API
-- Praxis.CLI
-- Future Praxis components
+- Vyko.FIM
+- Vyko.API
+- Vyko.CLI
+- Future Vyko components
 
 ## Public API
 
@@ -19,10 +19,10 @@ The Integrity module can be used independently through Microsoft.Extensions.Depe
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
-using Praxis.Integrity;
+using Vyko.Integrity;
 
 var services = new ServiceCollection();
-services.AddPraxisIntegrity();
+services.AddVykoIntegrity();
 using var provider = services.BuildServiceProvider();
 var integrity = provider.GetRequiredService<IIntegrityService>();
 
@@ -32,21 +32,22 @@ var baseline = integrity.LoadBaseline(path, BaselineFormat.Json);
 var alerts = integrity.ScanBaseline(baseline, MonitoringMode.Polling, cancellationToken);
 ```
 
-`AddPraxisIntegrity()` registers the built-in Integrity services and logging. Applications remain responsible for their host and service-provider lifetime. The API supports baseline entry creation, local or Azure baseline loading, one-time scans, and continuous monitoring. Baseline creation returns entries; it does not create or save a serialized baseline document.
+`AddVykoIntegrity()` registers the built-in Integrity services and logging. Applications remain responsible for their host and service-provider lifetime. The API supports baseline entry creation, local or Azure baseline loading, one-time scans, and continuous monitoring. Baseline creation returns entries; it does not create or save a serialized baseline document.
 
-Applications that prefer a single facade can register all available modules through `Praxis.Api`:
+Applications that prefer a single facade can register all available modules through `Vyko.Api`:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
-using Praxis.Api;
+using Vyko.Api;
+using Vyko.Api.DependencyInjection;
 
 var services = new ServiceCollection();
-services.AddPraxis();
+services.AddVyko();
 using var provider = services.BuildServiceProvider();
-var integrity = provider.GetRequiredService<IPraxis>().Integrity;
+var integrity = provider.GetRequiredService<IVyko>().Integrity;
 ```
 
-`Praxis.Integrity` is a standalone module containing its API, domain contracts, and implementation. `Praxis.Api` is an optional facade and DI aggregator; future modules can expose their own `AddPraxisProjectName()` registration method and be surfaced through `IPraxis`.
+`Vyko.Integrity` is a standalone module containing its API, domain contracts, and implementation. `Vyko.Api` is an optional facade and DI aggregator; future modules can expose their own `AddVykoProjectName()` registration method and be surfaced through `IVyko`.
 
 ## Development
 

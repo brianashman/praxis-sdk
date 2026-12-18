@@ -1,0 +1,11 @@
+﻿namespace Vyko.Core.Integrity.Baseline.Models.DTOs
+{
+	public class XmlBaselineDocument
+	{
+		public required XmlBaselineMetadata Metadata { get; set; }
+		public required List<XmlBaselineEntry> Results { get; set; }
+		public XmlBaselineDocument()
+		{
+		}
+	}
+}

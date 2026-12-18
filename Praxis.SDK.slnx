@@ -1,5 +1,0 @@
-<Solution>
-  <Project Path="Praxis.Api/Praxis.Api.csproj" />
-  <Project Path="Praxis.Integrity/Praxis.Integrity.csproj" Id="b79f4377-4427-4cff-a3f8-e9ae27091212" />
-  <Project Path="Praxis.Tests/Praxis.Tests.csproj" />
-</Solution>
